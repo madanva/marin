@@ -1,0 +1,91 @@
+# Draft a repeated starting-policy probe before selecting a Mochi data mixture.
+schema: 1
+status: draft_not_executed
+name: mochi-starting-policy-probe
+version: "2026.11.30.1"
+
+starting_policy:
+  name: mochi-long-loop/v5-sft2100
+  checkpoint_step: 2100
+  uri: s3://marin-us-east-08a/marin/users/benfeuer/mochi-long-loop/long-loop-mochi-sft-exp3-v5-bankadam-128/sft/2026.11.24.128/exports/step-2100
+  export_manifest_sha256: b4b8316a9b74556543e2eb4ed433436e31dd0d9b93c1f888d3ee0cd3b2ee01b1
+  config_sha256: 1a05f3dbaddd2c1aa28064dc0d4140d53d80cf5c25a7c8418b0e013c91b1a43e
+  tokenizer_uri: marin-community/marin-tokenizer-tools
+  tokenizer_revision: 3f6879acdaf3dae7874b2d48c7d11b9d8c6faf09
+
+campaign:
+  reference: mochi131.yaml
+  source_pins: source_pins.json
+  candidate_files:
+    v2: mix_candidates_v2.csv
+    v3: mix_candidates_v3.csv
+  development_candidates:
+    - v2-mix-019
+    - v2-mix-026
+    - v2-mix-033
+    - v2-mix-043
+    - v3-mix-014
+    - v3-mix-036
+    - v3-mix-048
+  canary_candidate: v3-mix-048
+
+sampling:
+  selection_seed: 20261129
+  generation_seed_namespace: mochi-starting-policy-probe-v1
+  attempts_per_prompt_group: 8
+  source_prompt_groups: 16
+  mixture_prompt_groups: 64
+  canary_prompt_groups: 8
+  # Prompt groups are ranked by SHA-256(selection seed, cohort id, prompt id).
+  # Each retained attempt records a separate deterministic generation seed.
+
+runtime:
+  operation: generation_only_evaluation
+  entrypoint: skyrl_train.entrypoints.main_generate
+  eval_n_samples_per_prompt: 8
+  optimizer_updates: 0
+  training_inputs: []
+  retention:
+    enabled: true
+    required: true
+    phases:
+      - eval
+    eval_sample_fraction: 1.0
+    always_retain_failures: true
+    always_retain_non_terminating: true
+    always_retain_loops: true
+    max_bytes_per_step: null
+    max_bytes_per_run: null
+
+prerequisites:
+  trajectory_record_schema_version: 8
+  required_fields:
+    - loss_eligible
+    - baseline_eligible
+  retention_change: https://github.com/marin-community/marin/pull/12463
+
+stages:
+  canary:
+    source_count: 0
+    mixture_count: 1
+    planned_attempts: 64
+    launch_enabled: false
+  development:
+    source_count: 26
+    mixture_count: 7
+    planned_attempts: 6912
+    launch_enabled: false
+  prospective:
+    source_count: 0
+    mixture_count: 4
+    planned_attempts: 2048
+    launch_enabled: false
+
+gates:
+  require_native_source_preflight: true
+  minimum_complete_group_fraction: 0.90
+  minimum_complete_telemetry_fraction: 0.95
+  require_stable_attempt_identity: true
+  require_unchanged_policy_state: true
+  prospective_requires_frozen_predictions: true
+

@@ -114,7 +114,7 @@ def test_probe_selection_is_balanced_deterministic_and_content_addressed(tmp_pat
 
 def test_probe_config_is_generation_only_and_retains_every_attempt():
     mix = load_mix(MIX_ID)
-    config, plan, _execution = _probe_config(mix)
+    config, plan, execution = _probe_config(mix)
     assert len(mix.sources) == EXPECTED_SOURCE_COUNT
     assert "entrypoint" not in config
     assert config["data"]["train_data"] == []
@@ -129,6 +129,7 @@ def test_probe_config_is_generation_only_and_retains_every_attempt():
     assert retention["eval_sample_fraction"] == 1.0
     assert retention["max_bytes_per_step"] is None
     assert retention["max_bytes_per_run"] is None
+    assert len({execution}) == 1
     serialized = yaml.safe_dump(config)
     assert "optimizer_steps" not in serialized
 

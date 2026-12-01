@@ -252,8 +252,16 @@ def _probe_config(mix: CampaignMix) -> tuple[dict, SkyRLGenerationPlan, IrisSkyR
         n_samples_per_prompt=ATTEMPTS_PER_GROUP,
     )
     _materialize_role_plan_config(config, plan)
+    execution_values = {
+        **campaign.rl.execution,
+        "required_env_vars": tuple(campaign.rl.execution.get("required_env_vars", ())),
+        "coordinator_secret_sources": tuple(
+            tuple(binding) for binding in campaign.rl.execution.get("coordinator_secret_sources", ())
+        ),
+        "excluded_nvlink_domains": tuple(campaign.rl.execution.get("excluded_nvlink_domains", ())),
+    }
     execution = dataclasses.replace(
-        IrisSkyRLExecution(**campaign.rl.execution),
+        IrisSkyRLExecution(**execution_values),
         cpu=64,
         memory="512GiB",
         disk="1TB",

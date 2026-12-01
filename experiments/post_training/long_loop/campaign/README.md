@@ -81,3 +81,27 @@ An OOM in any pool or training worker halts new submissions and refills until
 the coordinator explicitly authorizes resumption. Record the stage, rank, memory
 and sequence evidence; other active runs continue. The reset authorizes cancellation
 of .529 only. Other running jobs require separate explicit permission.
+
+## Starting-policy probe
+
+`experiments.post_training.long_loop.starting_policy_probe` measures how the
+frozen Mochi V5 SFT step 2100 policy interacts with the eight sources in
+`v2-mix-043` before any optimizer update. It selects one task deterministically
+from each source and runs eight independent attempts per task through the same
+task, tool, verifier, sampling, and admission runtime used by the campaign.
+
+The regional CPU dependency verifies the model export, campaign manifest,
+source membership, and parquet hashes before the 16-GB200 generation job can
+allocate. The GPU stage has no training data, optimizer step, checkpoint, or
+model export. It retains all 64 traces, including failures and eligibility
+decisions, for environment measurement.
+
+```bash
+uv run python -m experiments.post_training.long_loop.starting_policy_probe \
+  --version 2026.12.01.1 --validation-output starting-policy-probe
+```
+
+Without `--run`, this writes the resolved launch and plan without submitting
+compute. `v2-mix-043` is a completed campaign mixture used to validate the
+measurement path; it is not prospective evidence. Prospective predictions must
+be frozen before opening the protected mixtures' training outcomes.
